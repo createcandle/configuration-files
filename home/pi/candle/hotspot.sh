@@ -1064,7 +1064,7 @@ if ip link show | grep -q "$IFNAME:"; then
 				echo "candle: hotspot.sh: $IFNAME was in DORMANT mode, setting to DEFAULT instead"
 				echo "candle: hotspot.sh: $IFNAME was in DORMANT mode, setting to DEFAULT instead" >> /dev/kmsg
 				ip link set $IFNAME mode default
-				#sleep 1
+				sleep 1
 			else
 				echo "candle: hotspot.sh: OK, interface $IFNAME was not dormant"
 				echo "candle: hotspot.sh: OK, interface $IFNAME was not dormant" >> /dev/kmsg
