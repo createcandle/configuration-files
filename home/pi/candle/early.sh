@@ -304,6 +304,11 @@ if [ "$TOTAL_MEMORY" -gt 600000 ]; then
 	fi
 fi
 
+# Avoid rare issues with not getting time from time servers on Broadcom chipsets
+if [ -f /sbin/iptables ]; then
+    /sbin/iptables -t mangle -I POSTROUTING 1 -o wlan0 -p udp --dport 123 -j TOS --set-tos 0x00
+fi
+
 # Do not show blinking cursor
 echo 0 > /sys/class/graphics/fbcon/cursor_blink
 
