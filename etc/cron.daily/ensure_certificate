@@ -1,0 +1,33 @@
+#!/bin/bash
+
+# Debian ignores files in cron.daily that have a dot in their name, so this file must not end in .sh
+# Cron runs this as root, but the certificate is in the home directory of the pi user
+export HOME=/home/pi
+
+if [ -f "$HOME/.webthings/ssl/certificate.pem" ] && [ -f "$HOME/webthings/gateway/tools/make-self-signed-cert.sh" ]; then 
+    END_DATE=$(openssl x509 -enddate -noout -in "$HOME/.webthings/ssl/certificate.pem" | cut -d= -f2)
+    echo "END_DATE: $END_DATE"
+    END_STAMP=$(date -d "$END_DATE" +%s)
+    echo "END_STAMP: $END_STAMP"
+    
+    NOW_STAMP=$(date +%s)
+    echo "NOW_STAMP: $NOW_STAMP"
+    
+    DELTA=$((END_STAMP-NOW_STAMP))
+    
+    # Three days left
+    if [ "$DELTA" -lt "259200" ]; then
+        chmod +x "$HOME/webthings/gateway/tools/make-self-signed-cert.sh" 
+    	"$HOME/webthings/gateway/tools/make-self-signed-cert.sh"
+        chown -R pi:pi "$HOME/.webthings/ssl"
+        if [ -e /dev/kmsg ]; then
+            echo "Candle: ensure_certificate: generated fresh self-signed certificate" >> /dev/kmsg
+        fi
+
+        # The controller only reads the certificate when it starts, so restart it if it is running.
+        # Skip this if the new certificate is not valid, so that a failed renewal does not cause daily restarts.
+        if openssl x509 -checkend 259200 -noout -in "$HOME/.webthings/ssl/certificate.pem"; then
+            systemctl try-restart webthings-gateway.service
+        fi
+    fi
+fi
