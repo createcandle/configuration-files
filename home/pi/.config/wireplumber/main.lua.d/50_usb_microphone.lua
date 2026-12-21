@@ -6,7 +6,7 @@ rule = {
   },
   apply_properties = {
       ["node.description"]       = "USB Microphone",
-	  [“session.suspend-timeout-seconds”] = 0
+	  ["session.suspend-timeout-seconds"] = 0
   },
 }
 table.insert(alsa_monitor.rules,rule)
