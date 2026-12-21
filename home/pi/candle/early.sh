@@ -267,7 +267,9 @@ then
         if [ -f $BOOT_DIR/candle_first_run_complete.txt ]; then
             echo "new hostname from hostname.txt: $OLD_HOSTNAME to $NEW_HOSTNAME" >> $BOOT_DIR/candle_log.txt
         fi
-        sed -i -E -e "s/127\\.0\\.1\\.1[ \\t]+.*/127\\.0\\.1\\.1 \\t$NEW_HOSTNAME/g" /home/pi/.webthings/etc/hosts
+        #sed -i -E -e "s/127\\.0\\.1\\.1[ \\t]+.*/127\\.0\\.1\\.1 \\t$NEW_HOSTNAME/g" /home/pi/.webthings/etc/hosts
+		HOSTS=/home/pi/.webthings/etc/hosts
+		NEW_HOSTS=$(sed -E "s/127\.0\.1\.1[[:space:]]+.*/127.0.1.1 $NEW_HOSTNAME/g" "$HOSTS") && printf '%s\n' "$NEW_HOSTS" > "$HOSTS"
         echo "$NEW_HOSTNAME" > /home/pi/.webthings/etc/hostname
         #rm $BOOT_DIR/hostname.txt
     fi
@@ -277,6 +279,13 @@ fi
 # Fix hostname
 /usr/bin/hostname -F /home/pi/.webthings/etc/hostname
 systemctl restart avahi-daemon.service
+
+# Timezone fix suggested by Claude
+TZ_NAME=$(head -1 /home/pi/.webthings/etc/timezone)
+if [ -n "$TZ_NAME" ] && [ -f "/usr/share/zoneinfo/$TZ_NAME" ]; then
+	ln -nsf "/usr/share/zoneinfo/$TZ_NAME" /etc/localtime
+fi
+
 
 if [ -e /usr/sbin/resolvconf ]; then
     echo "Candle: early: manually calling resolvconf -u" >> /dev/kmsg
