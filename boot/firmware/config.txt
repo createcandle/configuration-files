@@ -47,6 +47,8 @@ dtoverlay=vc4-kms-v3d-pi5
 [pi6]
 dtoverlay=vc4-kms-v3d-pi6
 
+[all]
+
 # Don't have the firmware create an initial video= setting in cmdline.txt.
 # Use the kernel's default instead.
 disable_fw_kms_setup=1
