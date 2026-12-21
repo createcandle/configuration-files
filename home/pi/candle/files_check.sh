@@ -6,8 +6,8 @@ if lsblk | grep -q /boot/firmware; then
 fi
 
 # Links
-if [ ! -L /etc/hosts ]; then
-  echo "/etc/hosts is not a link"
+if [ ! -f /etc/hosts ]; then
+  echo "/etc/hosts does not exist"
 fi
 if [ ! -L /etc/timezone ]; then
   echo "/etc/timezone is not a link"
