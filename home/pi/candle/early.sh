@@ -69,7 +69,7 @@ if [ -f $BOOT_DIR/candle_wifi_country_code.txt ]; then
 
 		echo "candle: early.sh: spotted a country code in candle_wifi_country_code.txt: -->$SPOTTED_WIFI_COUNTRY<--"
 
-		if iw reg get | grep -q "country $WIFI_COUNTRY:"; then
+		if iw reg get | grep -q "country $SPOTTED_WIFI_COUNTRY:"; then
 			echo "candle: early.sh: OK, wifi regulatory country is already set to: $SPOTTED_WIFI_COUNTRY"
 		else
 			echo "candle: early.sh: WARNING, changing WiFi regulatory country to: $SPOTTED_WIFI_COUNTRY"
@@ -80,9 +80,9 @@ if [ -f $BOOT_DIR/candle_wifi_country_code.txt ]; then
 
 		rm $BOOT_DIR/candle_wifi_country_code.txt
 	else
-		echo "candle: early.sh: ERROR, provided country code in candle_wifi_country_code.txt was of invalid length: $WIFI_COUNTRY"
-		echo "candle: early.sh: ERROR, provided country code in candle_wifi_country_code.txt was of invalid length: $WIFI_COUNTRY" >> /dev/kmsg
-		echo "$(date) - Candle early.sh: ERROR, provided country code in candle_wifi_country_code.txt was of invalid length (should be two letters): -->$WIFI_COUNTRY<--" >> $BOOT_DIR/candle_log.txt
+		echo "candle: early.sh: ERROR, provided country code in candle_wifi_country_code.txt was of invalid length: $SPOTTED_WIFI_COUNTRY"
+		echo "candle: early.sh: ERROR, provided country code in candle_wifi_country_code.txt was of invalid length: $SPOTTED_WIFI_COUNTRY" >> /dev/kmsg
+		echo "$(date) - Candle early.sh: ERROR, provided country code in candle_wifi_country_code.txt was of invalid length (should be two letters): -->$SPOTTED_WIFI_COUNTRY<--" >> $BOOT_DIR/candle_log.txt
 		echo "Invalid country code provided. It should be two capital letters, such as NL, GB or US." > $BOOT_DIR/candle_wifi_country_code.txt
 	fi
 fi
@@ -193,7 +193,7 @@ fi
 
 if [ ! -f "$BOOT_DIR/candle_hotspot.txt" ] && nmcli c show --active | grep 'uap0' | grep -q 'Candle_hotspot' ; then
 	#nmcli connection delete candle_hotspot
-	nmcli connection modify Hotspot connection.autoconnect no
+	nmcli connection modify Candle_hotspot connection.autoconnect no
 	nmcli connection down Candle_hotspot
 	echo "$(date) - Candle early. Disabled candle_hotspot because candle_hotspot.txt was missing from boot partition" >> /dev/kmsg
 fi
@@ -207,7 +207,7 @@ fi
 
 if [ ! -f "$BOOT_DIR/candle_hotspot.txt" ] && nmcli c show --active | grep 'wlan1' | grep -q 'Candle_hotspot' ; then
 	#nmcli connection delete candle_hotspot
-	nmcli connection modify Hotspot connection.autoconnect no
+	nmcli connection modify Candle_hotspot connection.autoconnect no
 	nmcli connection down Candle_hotspot
 	echo "$(date) - Candle early. Disabled candle_hotspot because candle_hotspot.txt was missing from boot partition" >> /dev/kmsg
 fi
@@ -242,7 +242,7 @@ fi
 # Ensure that any wireless connection will always attempt to reconnect
 WLAN0_CONNECTION=$(nmcli -g DEVICE,NAME con | grep 'wlan0:' | sed  's/wlan0://' | tr -d '\n')
 if [ -n "$WLAN0_CONNECTION" ]; then
-	nmcli connection modify "$WLAN0_CONNECTION" connection.autoconnect.retries 0
+	nmcli connection modify "$WLAN0_CONNECTION" connection.autoconnect-retries 0
 fi
 
 # Ensure that any wireless connection will always attempt to reconnect
@@ -357,7 +357,12 @@ fi
 # Delete addons
 if [ -f $BOOT_DIR/candle_delete_these_addons.txt ]; then
     echo "candle early: spotted candle_delete_these_addons.txt" >> /dev/kmsg
-    while read -r addon; do
+    while IFS= read -r addon || [ -n "$addon" ]; do
+      addon=$(printf '%s' "$addon" | tr -d '\r' | xargs)
+      # An empty name or a path would make rm -rf delete more than one addon
+      case "$addon" in
+        ""|.|..|*/*) continue ;;
+      esac
       if [ -d "/home/pi/.webthings/addons/$addon" ]; then
           rm -rf "/home/pi/.webthings/addons/$addon"
           echo "deleting addon: $addon" >> /dev/kmsg
@@ -387,7 +392,8 @@ if [ -f $BOOT_DIR/candle_install_these_addons.txt ]; then
 	
 	if [ -d /home/pi/.webthings/addons ]; then
         
-        while read -r addon_git; do
+        while IFS= read -r addon_git || [ -n "$addon_git" ]; do
+            addon_git=$(printf '%s' "$addon_git" | tr -d '\r' | xargs)
             cd /home/pi/.webthings/addons
             if [ -n "$addon_git" ]; then
                 if ! [[ ${addon_git} = http* ]]; then
@@ -687,8 +693,8 @@ then
 fi
 
 
-if [ -d "$HOME/.local/share/xorg" ]; then
-	rm "$HOME/.local/share/xorg/*.log"
+if [ -d /home/pi/.local/share/xorg ]; then
+	rm -f /home/pi/.local/share/xorg/*.log
 fi
 
 # make tty accessible for startx

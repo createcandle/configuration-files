@@ -20,9 +20,9 @@ echo
 
 if [ -f $BOOT_DIR/candle_set_wifi.txt ]; then
 	ssid="$(head -n 1 $BOOT_DIR/candle_set_wifi.txt)"
-	ssid=$(echo "$ssid" | tr -d '\n')
-	password="$( head -n 1 $BOOT_DIR/candle_set_wifi.txt)"
-	password=$(echo "$password" | tr -d '\n')
+	ssid=$(echo "$ssid" | tr -d '\r\n')
+	password="$(sed -n 2p $BOOT_DIR/candle_set_wifi.txt)"
+	password=$(echo "$password" | tr -d '\r\n')
 	interface="wlan0"
 	if ip link show | grep -q "wlan1:" ; then
 		interface="wlan1"
@@ -60,7 +60,7 @@ do
     #echo "current hostname: $(hostname -I)"
 	
 	# filter out the IP address of the hotspot
-	IPS=$(hostname -I | sed -r 's/172.16.[0-9]\+.1//' | xargs)
+	IPS=$(hostname -I | sed -E 's/(^| )172\.16\.[0-9]+\.1( |$)/ /' | xargs)
 	if echo "$IPS" | grep -q "." ; then
 		echo "Candle: late.sh: IP address detected: $(hostname -I)" >> /dev/kmsg
 		break

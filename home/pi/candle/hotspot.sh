@@ -114,7 +114,7 @@ echo "candle: hotspot.sh:  ZEROMAC: $ZEROMAC" >> /dev/kmsg
 
 # Allow the user to override the SSID
 if [ -f $BOOT_DIR/candle_hotspot_name.txt ]; then
-	SPOTTED_HOTSPOT_SSID=$(cat $BOOT_DIR/candle_hotspot_name.txt | tr -d '\n')
+	SPOTTED_HOTSPOT_SSID=$(cat $BOOT_DIR/candle_hotspot_name.txt | tr -d '\r\n')
 	if [ -n "$SPOTTED_HOTSPOT_SSID" ]; then 
 		echo "candle: hotspot.sh: Spotted a prefered hotspot SSID in candle_hotspot_name.txt: $SPOTTED_HOTSPOT_SSID"
 		echo "candle: hotspot.sh: Spotted a prefered hotspot SSID in candle_hotspot_name.txt: $SPOTTED_HOTSPOT_SSID" >> /dev/kmsg
@@ -123,7 +123,7 @@ if [ -f $BOOT_DIR/candle_hotspot_name.txt ]; then
 fi
 
 # If a connection already exists, re-use it's SSID
-if [ -z "$OLD_SSID" ]; then	
+if [ -z "$SSID" ] && [ -z "$OLD_SSID" ]; then	
 	if nmcli c s | grep -q 'Candle_hotspot'; then
 		# check if there is an existing SSID to re-use instead
 		#OLD_SSID=$(nmcli c s Candle_hotspot | grep '802-11-wireless.ssid' | awk '{print $2}')
@@ -140,8 +140,8 @@ if [ -z "$OLD_SSID" ]; then
 	fi
 fi
 
-# If no existing SSID is available, generate a new one
-if [ -z "$OLD_SSID" ]; then	
+# If no preferred or existing SSID is available, generate a new one
+if [ -z "$SSID" ] && [ -z "$OLD_SSID" ]; then	
 	
 	# Create a semi-unique 4 character code for the hotspot's SSID, 
 	# based on the last two characters from the MAC address plus 2 random characters
@@ -391,7 +391,7 @@ start_dnsmasq () {
 		
 		
 		#IP4S=$(hostname -I | sed -r 's/172.16.$NETID.1//' | xargs)
-		IPS=$(hostname -I | sed -r 's/172.16.[0-9]\+.1//' | xargs)
+		IPS=$(hostname -I | sed -E 's/(^| )172\.16\.[0-9]+\.1( |$)/ /' | xargs)
 		echo "candle: hotspot.sh: IP address(es): $IPS"
 	
 		if iptables -t nat -L -v | grep -q "$IFNAME"; then
@@ -434,11 +434,11 @@ start_dnsmasq () {
 
 
 			echo "candle: hotspot.sh: step 1 of adding port redirect rules on hotspot side"
-			iptables -I PREROUTING -p tcp -i "$IFNAME" -s "172.16.$NETID.0/24" -d "172.16.$NETID.1/32" --dport 80 -j REDIRECT --to-port 8080
-			iptables -I PREROUTING -p tcp -i "$IFNAME" -s "172.16.$NETID.0/24" -d "172.16.$NETID.1/32" --dport 443 -j REDIRECT --to-port 4443
+			iptables -t nat -I PREROUTING -p tcp -i "$IFNAME" -s "172.16.$NETID.0/24" -d "172.16.$NETID.1/32" --dport 80 -j REDIRECT --to-port 8080
+			iptables -t nat -I PREROUTING -p tcp -i "$IFNAME" -s "172.16.$NETID.0/24" -d "172.16.$NETID.1/32" --dport 443 -j REDIRECT --to-port 4443
 
-			ip6tables -I PREROUTING -p tcp -i $IFNAME -s "fd00:$NETID::/8" -d "fd00:$NETID::1" --dport 80 -j REDIRECT --to-port 8080
-			ip6tables -I PREROUTING -p tcp -i $IFNAME -s "fd00:$NETID::/8" -d "fd00:$NETID::1" --dport 443 -j REDIRECT --to-port 4443
+			ip6tables -t nat -I PREROUTING -p tcp -i $IFNAME -s "fd00:$NETID::/8" -d "fd00:$NETID::1" --dport 80 -j REDIRECT --to-port 8080
+			ip6tables -t nat -I PREROUTING -p tcp -i $IFNAME -s "fd00:$NETID::/8" -d "fd00:$NETID::1" --dport 443 -j REDIRECT --to-port 4443
 		
 	
 			# Block access to parent local networks
@@ -447,6 +447,7 @@ start_dnsmasq () {
 				iptables -I FORWARD -i $IFNAME -d 172.16.0.0/16 -m iprange --src-range "172.16.$NETID.2-172.16.$NETID.255" -j DROP
 				iptables -I FORWARD -i $IFNAME -d 172.16.0.0/12 -m iprange --src-range "172.16.$NETID.2-172.16.$NETID.255" -j DROP
 				iptables -I FORWARD -i $IFNAME -d 10.0.0.0/8 -m iprange --src-range "172.16.$NETID.2-172.16.$NETID.255" -j DROP
+				iptables -I FORWARD -i $IFNAME -d 192.168.0.0/16 -m iprange --src-range "172.16.$NETID.2-172.16.$NETID.255" -j DROP
 
 				ip6tables -I FORWARD -i $IFNAME -d "fe80:$NETID::/10" -s "fd00:$NETID::/8" -j DROP
 			fi
@@ -586,7 +587,11 @@ if [ "$IFNAME" == "uap0" ]; then
 	else
 		echo "candle: hotspot.sh: creating virtual uap0 interface"
 		echo "candle: hotspot.sh: creating virtual uap0 interface" >> /dev/kmsg
-		/sbin/iw dev mlan0 interface add uap0 type __ap
+		if ip link show | grep -q "mlan0:" ; then
+			/sbin/iw dev mlan0 interface add uap0 type __ap
+		else
+			/sbin/iw dev wlan0 interface add uap0 type __ap
+		fi
 		nmcli device set "$IFNAME" managed false
 		
 	fi
@@ -623,7 +628,7 @@ if ip link show | grep -q "$IFNAME:"; then
 	if nmcli connection show --active | grep -q Candle_hotspot; then
 		echo "candle: hotspot.sh: WARNING, the Candle_hotspot connection is already up. Bringing it down first"
 		echo "candle: hotspot.sh: WARNING, the Candle_hotspot connection is already up. Bringing it down first" >> /dev/kmsg
-		mcli connection down Candle_hotspot
+		nmcli connection down Candle_hotspot
 		sleep 1
 	fi
 	
@@ -718,11 +723,16 @@ if ip link show | grep -q "$IFNAME:"; then
 			echo "candle: hotspot.sh: ERROR: connection already exists, and was still active"
 			echo "candle: hotspot.sh: ERROR: connection already exists, and was still active" >> /dev/kmsg
 			nmcli connection modify Candle_hotspot connection.autoconnect no
-			mcli connection down Candle_hotspot
+			nmcli connection down Candle_hotspot
 			sleep 1
 		fi
 		
 		nmcli connection modify Candle_hotspot connection.autoconnect no
+		
+		# Apply the preferred SSID to the existing connection
+		if [ -n "$SPOTTED_HOTSPOT_SSID" ]; then
+			nmcli connection modify Candle_hotspot 802-11-wireless.ssid "$SPOTTED_HOTSPOT_SSID"
+		fi
 			
 
 	else
@@ -993,7 +1003,7 @@ if ip link show | grep -q "$IFNAME:"; then
 		echo "candle: hotspot.sh: verify current_nmcli_pmf: -->$current_nmcli_pmf<--"
 		
 		if [ -f $BOOT_DIR/candle_hotspot_disable_wifi_pmf.txt ]; then
-			if [[ $current_nmcli_pmf = "*disable*" ]]; then
+			if [[ $current_nmcli_pmf = *disable* ]]; then
 				echo "candle: hotspot.sh: spotted candle_disable_wifi_pmf.txt -> protected management frames already set to disabled"
 				echo "candle: hotspot.sh: spotted candle_disable_wifi_pmf.txt -> protected management frames already set to disabled" >> /dev/kmsg
 			else
@@ -1002,7 +1012,7 @@ if ip link show | grep -q "$IFNAME:"; then
 				nmcli con modify Candle_hotspot 802-11-wireless-security.pmf disable
 			fi
 		else
-			if [[ $current_nmcli_pmf = "*disable*" ]]; then
+			if [[ $current_nmcli_pmf = *disable* ]]; then
 				echo "candle: hotspot.sh: seting wifi protected management frames back to optional"
 				echo "candle: hotspot.sh: seting wifi protected management frames back to optional" >> /dev/kmsg
 				nmcli con modify Candle_hotspot 802-11-wireless-security.pmf optional

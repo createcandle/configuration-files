@@ -234,7 +234,8 @@ if [ -e /dev/fb0 ] || [ -e /dev/fb1 ]; then
 		fi
 		
 	else
-		if [ -z "$CANDLE_URL" ]; then
+		if [ -n "$CANDLE_URL" ]; then
+			export CANDLE_URL
 		    #echo "Candle: kiosk.sh: CANDLE_URL: $CANDLE_URL" >> /dev/kmsg
 		
 		    #echo "Candle: kiosk.sh: doing curl until server is up: $CANDLE_URL" >> /dev/kmsg
@@ -252,7 +253,7 @@ if [ -e /dev/fb0 ] || [ -e /dev/fb1 ]; then
 	
 		if [ -f /usr/bin/labwc ] && [ -f "$HOME/candle/wayland_kiosk.sh" ]; then 
 			while [ ! -f "$BOOT_DIR/candle_kiosk_disabled.txt" ]; do
-	    		"XDG_RUNTIME_DIR=/run/user/$(d -u)" labwc -s '/home/pi/candle/wayland_kiosk.sh'
+	    		XDG_RUNTIME_DIR="/run/user/$(id -u)" labwc -s '/home/pi/candle/wayland_kiosk.sh'
 				sleep 3
 			done
 	   		

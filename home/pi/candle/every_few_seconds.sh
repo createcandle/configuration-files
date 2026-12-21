@@ -18,7 +18,7 @@ while true; do
 		THRESHOLD=30
 		
 		if [ "$FREE_MB" -lt "$THRESHOLD" ] && [ "$AVAILABLE_MB" -lt "$THRESHOLD" ]; then
-			echo "candle: every_few_seconds.sh: $($date) WARNING: Only ${AVAILABLE_MB}MB available and ${FREE_MB}MB free (threshold: ${THRESHOLD}MB)" >> /dev/kmsg
+			echo "candle: every_few_seconds.sh: $(date) WARNING: Only ${AVAILABLE_MB}MB available and ${FREE_MB}MB free (threshold: ${THRESHOLD}MB)" >> /dev/kmsg
 			touch $BOOT_DIR/candle_safe_mode.txt
 			touch $BOOT_DIR/candle_ran_out_of_memory.txt
 		fi
@@ -108,7 +108,7 @@ while true; do
 	
 	#IP4=$(hostname -I | awk '{print $1}')
 	#IP4S=$(hostname -I | sed -r 's/192.168.12.1//' | xargs)
-	IPS=$(hostname -I | sed -r 's/172.16.[0-9]\+.1//' | xargs)
+	IPS=$(hostname -I | sed -E 's/(^| )172\.16\.[0-9]+\.1( |$)/ /' | xargs)
 	
 	if [ -n "$IPS" ]; then
 		for IP4 in $IPS; do

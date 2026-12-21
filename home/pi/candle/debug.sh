@@ -134,7 +134,7 @@ if [ -f $BOOT_DIR/emergency.txt ]; then
   echo "boot/emergency.txt file exists"
 fi
 
-if [ -d /home/pi/.webthings/data/zigbee2mqtt/zigbee2mqtt ]; then
+if [ ! -d /home/pi/.webthings/data/zigbee2mqtt/zigbee2mqtt ]; then
   echo "/home/pi/.webthings/data/zigbee2mqtt/zigbee2mqtt directory does not exist"
 fi
 
