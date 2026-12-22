@@ -268,10 +268,10 @@ if [ -f $BOOT_DIR/candle_hotspot_password.txt ]; then
 	#echo "Updating hotspot password" >> candle_log.txt 
 fi
 
-if [ -f "$BOOT_DIR/developer.txt" ]; then
-	echo "candle: hotspot.sh: DEVELOPER:  PASSWORD: -->$PASSWORD<--"
-	echo "candle: hotspot.sh: DEVELOPER:  PASSWORD: -->$PASSWORD<--" >> /dev/kmsg
-fi
+#if [ -f "$BOOT_DIR/developer.txt" ]; then
+#	echo "candle: hotspot.sh: DEVELOPER:  PASSWORD: -->$PASSWORD<--"
+#	echo "candle: hotspot.sh: DEVELOPER:  PASSWORD: -->$PASSWORD<--" >> /dev/kmsg
+#fi
 
 
 
@@ -749,10 +749,10 @@ if ip link show | grep -q "$IFNAME:"; then
 			
 			echo "candle hotspot.sh: Creating initial Candle_hotspot connection with a password"
 			echo "candle hotspot.sh: Creating initial Candle_hotspot connection with a password" >> /dev/kmsg
-			if [ -f "$BOOT_DIR/developer.txt" ]; then
-				echo "candle: hotspot.sh: DEVELOPER: password on new Candle_hotspot connection is: -->$PASSWORD<--"
-				echo "candle: hotspot.sh: DEVELOPER: password on new Candle_hotspot connection is: -->$PASSWORD<--" >> /dev/kmsg
-			fi
+			#if [ -f "$BOOT_DIR/developer.txt" ]; then
+			#	echo "candle: hotspot.sh: DEVELOPER: password on new Candle_hotspot connection is: -->$PASSWORD<--"
+			#	echo "candle: hotspot.sh: DEVELOPER: password on new Candle_hotspot connection is: -->$PASSWORD<--" >> /dev/kmsg
+			#fi
 			
 			nmcli connection add \
 				con-name Candle_hotspot \
